@@ -1,31 +1,48 @@
+# ianofc/iolife_os/iolife_os/urls.py
+
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.shortcuts import render
+from django.contrib.auth import views as auth_views
 
-# Views simples para renderizar os templates novos
-def home_view(request): return render(request, 'flow/home.html')
-def mylife_view(request): return render(request, 'life/dashboard.html')
-def messages_view(request): return render(request, 'nexus/messages.html')
-def notifications_view(request): return render(request, 'nexus/notifications.html')
-def menu_view(request): return render(request, 'core/menu.html')
-def profile_view(request): return render(request, 'core/profile.html')
-def mind_view(request): return render(request, 'life/mind.html')
-def diary_view(request): return render(request, 'life/diary.html')
-def games_view(request): return render(request, 'nexus/games.html')
-def marketplace_view(request): return render(request, 'nexus/marketplace.html')
+# Importação das Views dos Apps
+from flow import views as flow_views
+from life import views as life_views
+from nexus import views as nexus_views
+from core import views as core_views
 
 urlpatterns = [
+    # --- Administração ---
     path('admin/', admin.site.urls),
-    path('', home_view, name='home'),
-    path('life/', mylife_view, name='mylife'),
-    path('messages/', messages_view, name='messages'),
-    path('notifications/', notifications_view, name='notifications'),
-    path('menu/', menu_view, name='menu'),
-    path('profile/', profile_view, name='profile'),
-    path('mind/', mind_view, name='mind'),
-    path('diary/', diary_view, name='diary'),
-    path('games/', games_view, name='games'),
-    path('marketplace/', marketplace_view, name='marketplace'),
+
+    # --- Rota Principal (Flow / Landing) ---
+    path('', flow_views.home_view, name='home'),
+
+    # --- Autenticação ---
+    # Usa a 'landing.html' como tela de login para manter a identidade visual
+    path('login/', auth_views.LoginView.as_view(template_name='landing.html'), name='login'),
+    path('logout/', auth_views.LogoutView.as_view(next_page='/'), name='logout'),
+    # Rota de Registo (Agora ATIVA)
+    path('signup/', core_views.signup, name='signup'),
+
+    # --- App: CORE (Sistema & Perfil) ---
+    path('menu/', core_views.menu_view, name='menu'),
+    path('profile/', core_views.profile_view, name='profile'),
+
+    # --- App: LIFE (Gestão Pessoal) ---
+    path('life/', life_views.mylife_view, name='mylife'),
+    path('mind/', life_views.mind_view, name='mind'),
+    path('diary/', life_views.diary_view, name='diary'),
+
+    # --- App: NEXUS (Conexões e Comunidade) ---
+    path('messages/', nexus_views.messages_view, name='messages'),
+    path('notifications/', nexus_views.notifications_view, name='notifications'),
+    path('games/', nexus_views.games_view, name='games'),
+    path('marketplace/', nexus_views.marketplace_view, name='marketplace'),
+    
+    # Rotas de Grupos (Santuários)
+    path('nexus/novo/', nexus_views.create_group, name='create_group'),
+    path('nexus/<slug:slug>/', nexus_views.group_detail, name='group_detail'),
+
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

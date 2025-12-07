@@ -1,7 +1,10 @@
 from django.shortcuts import render
 from .models import Log
 
-def flow_home(request):
-    # Pega todos os logs (posts), ordenados por data
-    logs = Log.objects.all() 
+def home_view(request):
+    if not request.user.is_authenticated:
+        return render(request, 'landing.html')
+    
+    # Se logado, mostra o Flow
+    logs = Log.objects.all().order_by('-created_at')
     return render(request, 'flow/home.html', {'logs': logs})

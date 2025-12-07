@@ -1,5 +1,10 @@
 import os
 from pathlib import Path
+import dj_database_url
+from dotenv import load_dotenv
+
+# Carrega as variáveis de ambiente do arquivo .env
+load_dotenv() 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -54,13 +59,30 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'iolife_os.wsgi.application'
 
-# BANCO DE DADOS (SQLite para começar rápido, depois muda pra PostgreSQL)
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# --- BANCO DE DADOS (Lógica Híbrida FINAL E À PROVA DE FALHAS) ---
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if DATABASE_URL:
+    # PASSO 1: Saneamento universal. Remove o driver específico '+pg8000' se existir
+    # Isso transforma 'postgresql+pg8000://' em 'postgresql://'
+    if "+pg8000" in DATABASE_URL:
+        DATABASE_URL = DATABASE_URL.replace("+pg8000", "", 1)
+    
+    # PASSO 2: Sanear o esquema 'postgres://' para 'postgresql://' se for necessário
+    if DATABASE_URL.startswith("postgres://") and not DATABASE_URL.startswith("postgresql://"):
+        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+        
+    DATABASES = {
+        'default': dj_database_url.config(default=DATABASE_URL, conn_max_age=600)
     }
-}
+else:
+    # Fallback para SQLite se DATABASE_URL não for definida no .env
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 # USUÁRIO CUSTOMIZADO (O "CORE")
 AUTH_USER_MODEL = 'core.User'
